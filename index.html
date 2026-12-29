@@ -42,7 +42,7 @@ input[type=search]{width:100%;margin-bottom:12px;padding:13px 18px;border-radius
 .ayah.play{border-color:var(--gold);box-shadow:0 0 0 3px #e6c17033,0 10px 40px #e6c17030}
 .tr{font-size:calc(17px*var(--fs));margin-top:10px}
 .lat{font-size:calc(17px*var(--fs));color:var(--mut);font-style:italic;margin-top:8px}
-.mem{width:100%;margin-top:14px}.acts{display:flex;gap:6px;margin-top:14px;align-items:center}.acts span{flex:1;color:var(--gold);font-size:13px;font-weight:800}
+.mem{width:100%;margin-top:14px}.more{margin-top:8px;padding:3px 10px;font-size:13px;background:transparent;color:var(--mut)}.acts{display:flex;gap:6px;margin-top:14px;align-items:center}.acts span{flex:1;color:var(--gold);font-size:13px;font-weight:800}
 .acts button{padding:5px 11px;font-size:14px;background:transparent}.acts button.on{background:var(--ac)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px;display:grid;gap:10px}
 .panel label{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -187,9 +187,12 @@ async function open(s,a){stop();cur=s;const t=++token;head(`${s}. ${NAMES[s-1]}`
  try{const d=await get(`/surah/${s}/editions/quran-uthmani,${ED[S.lang]}`);if(t!==token)return;if(s!==1&&s!==9)d[0].ayahs[0].text=cutBas(d[0].ayahs[0].text);data=d;render();
   if(a>1)$('#a'+a)?.scrollIntoView();save('last',{s,a});if(!seen.includes(s)){seen.push(s);save('seen',seen)}}catch{if(t===token)$('#view').innerHTML=msg(fail)+`<button class="row" data-open="${s}:${a}">Qayta urinish</button>`}}
 
+/* qisqa tarjima: faqat qavs ichidagi izohlar yashiriladi, matn so'zlari o'zgarmaydi */
+function brief(t){let r=t,p;do{p=r;r=r.replace(/\s*\([^()]*\)/g,'')}while(r!==p);r=r.replace(/\s+([,.!?:;])/g,'$1').replace(/\s{2,}/g,' ').trim();return r.length>2?r:t}
+function trBlock(t){const full=show(t),b=brief(full);return `<div class="tr">${esc(b)}</div>`+(b!==full?`<button class="more" data-full="${esc(full)}" data-brief="${esc(b)}">Izohi bilan o'qish</button>`:'')}
 function render(){const [ar,tr]=data;
  $('#view').innerHTML=`<button class="row" data-play="${FULL[cur]?'full':hasZero()?0:1}"><span class="num">▶</span><span class="grow"><b>Surani tinglash</b><small>Qori: Yasir ad-Dosariy</small></span></button>`+(hasZero()?zero():'')+ar.ayahs.map((x,i)=>{const n=i+1,m=marks.includes(cur+':'+n);
- return `<article class="ayah" id="a${n}" data-n="${n}"><div class="ar" lang="ar">${esc(x.text)}</div>${S.lat?`<div class="lat">${esc(uzTr(x.text))}</div>`:''}<div class="tr">${esc(show(tr.ayahs[i].text))}</div>
+ return `<article class="ayah" id="a${n}" data-n="${n}"><div class="ar" lang="ar">${esc(x.text)}</div>${S.lat?`<div class="lat">${esc(uzTr(x.text))}</div>`:''}${trBlock(tr.ayahs[i].text)}
  <button class="mem ${mem.includes(cur+':'+n)?'on':''}" data-mem="${n}">${mem.includes(cur+':'+n)?'✓ Yodlangan':'Yodladim'}</button><div class="acts"><span>${cur}:${n}</span><button data-play="${n}" aria-label="Tinglash">▶</button><button data-mark="${n}" class="${m?'on':''}" aria-label="Xatcho'p">🔖</button><button data-copy="${n}">Nusxa</button><button data-share="${n}">Ulashish</button></div></article>`}).join('')+
  `<div style="display:flex;gap:8px">${cur>1?`<button class="row" data-open="${cur-1}:1">← ${NAMES[cur-2]}</button>`:''}${cur<114?`<button class="row" data-open="${cur+1}:1">${NAMES[cur]} →</button>`:''}</div>`;
  watch()}
@@ -232,6 +235,7 @@ const copy=async(b,t)=>{try{await navigator.clipboard.writeText(t);b.textContent
 $('#view').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.open){const[s,a]=d.open.split(':').map(Number);document.querySelectorAll('[data-t]').forEach(x=>x.classList.remove('on'));open(s,a)}
  else if(d.play)play(d.play==='full'?'full':+d.play);
+ else if(d.full){const open=b.dataset.on!=='1';b.dataset.on=open?'1':'';b.previousElementSibling.textContent=open?d.full:d.brief;b.textContent=open?'Qisqartirish':"Izohi bilan o'qish"}
  else if(d.mem){const k=cur+':'+d.mem,was=mem.includes(k);mem=was?mem.filter(x=>x!==k):[...mem,k];save('mem',mem);b.classList.toggle('on',!was);b.textContent=was?'Yodladim':'✓ Yodlangan'}
  else if(d.mark){const k=cur+':'+d.mark;marks=marks.includes(k)?marks.filter(x=>x!==k):[...marks,k];save('marks',marks);b.classList.toggle('on')}
  else if(d.copy)copy(b,textOf(+d.copy));
