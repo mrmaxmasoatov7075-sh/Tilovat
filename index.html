@@ -41,7 +41,7 @@ input[type=search]{width:100%;margin-bottom:12px;padding:13px 18px;border-radius
 .ayah{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;margin-bottom:12px;scroll-margin-top:70px;animation:up .4s both}
 .ayah.play{border-color:var(--gold);box-shadow:0 0 0 3px #e6c17033,0 10px 40px #e6c17030}
 .tr{font-size:calc(17px*var(--fs));margin-top:10px}
-.lat{font-size:calc(14px*var(--fs));color:var(--mut);font-style:italic;margin-top:8px}
+.lat{font-size:calc(17px*var(--fs));color:var(--mut);font-style:italic;margin-top:8px}
 .acts{display:flex;gap:6px;margin-top:14px;align-items:center}.acts span{flex:1;color:var(--gold);font-size:13px;font-weight:800}
 .acts button{padding:5px 11px;font-size:14px;background:transparent}.acts button.on{background:var(--ac)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px;display:grid;gap:10px}
@@ -59,12 +59,75 @@ nav div{display:flex;gap:6px;justify-content:center}nav button{border-color:tran
 <main><div id="settings" class="panel" hidden>
 <label>Tarjima <select id="lang"><option value="uz-l">O'zbek (lotin)</option><option value="uz-c">Ўзбек (кирилл)</option><option value="ru">Русский</option><option value="en">English</option></select></label>
 <label>Shrift hajmi <input id="size" type="range" min="0.8" max="1.6" step="0.1"></label>
-<label>Transkripsiya (inglizcha yozuvda) <input id="lat" type="checkbox"></label>
+<label>Transkripsiya (lotincha) <input id="lat" type="checkbox"></label>
 <label>Tilovat paytida yomg'ir ovozi <input id="rain" type="checkbox"></label>
 </div><div id="view"></div></main>
 <nav><div id="player" hidden><button id="prev">⏮</button><button id="pp">⏸</button><button id="next">⏭</button><button id="stop">✕</button></div>
 <div><button data-t="list">📖 Suralar</button><button data-t="search">🔎 Qidiruv</button><button data-t="marks">🔖 Xatcho'p</button></div></nav>
 <script>
+/* Arabic (Uthmani) -> Uzbek Latin transcription */
+const CONS={'ب':'b','ت':'t','ث':'s','ج':'j','ح':'h','خ':'x','د':'d','ذ':'z','ر':'r','ز':'z','س':'s','ش':'sh','ص':'s','ض':'z','ط':'t','ظ':'z','ع':"'",'غ':"g'",'ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','و':'v','ي':'y','ء':"'",'أ':"'",'إ':"'",'ؤ':"'",'ئ':"'",'ة':'t','آ':"'"};
+const HEAVY='خصضطظغقر';
+const LETTER={'ا':'alif','ل':'laam','م':'miim','ر':'ro','ك':'kaaf','ه':'haa','ي':'yaa','ى':'yaa','ع':'ayn','ص':'sood','ط':'too','س':'siin','ح':'haa','ق':'qoof','ن':'nuun'};
+const MARK=/[\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/;
+function uzTr(ayah){
+ const words=ayah.replace(/\u0640(?=\u0654)/g,'ء').replace(/\u0640/g,'').replace(/ء\u0654/g,'ء').trim().split(/\s+/)
+  .map(w=>{const u=[];for(const c of w){if(MARK.test(c)){if(u.length)u[u.length-1].m+=c}else u.push({c,m:''})}return u}).filter(u=>u.length&&(CONS[u[0].c]||/[اٱىآ]/.test(u[0].c)));
+ let out='';
+ words.forEach((u,wi)=>{
+  const end=wi===words.length-1;
+  if(u.every(x=>!/[\u064B-\u0652\u0670\u06E1]/.test(x.m))&&u.some(x=>x.m.includes('\u0653'))){out+=(out?' ':'')+u.map(x=>LETTER[x.c]||'').join(' ');return}
+  let r='',join=false;
+  for(let i=0;i<u.length;i++){
+   const {c,m}=u[i],nx=u[i+1],has=x=>m.includes(x),last=end&&i===u.length-1;
+   const fatha=has('\u064E'),kasra=has('\u0650'),damma=has('\u064F'),shadda=has('\u0651'),dagger=has('\u0670');
+   const tf=has('\u064B')||has('\u08F0'),td=has('\u064C')||has('\u08F1'),tk=has('\u064D')||has('\u08F2');
+   const vowel=fatha||kasra||damma||tf||td||tk,sukun=has('\u0652')||has('\u06E1');
+   const prev=(r||out).slice(-1),open=/[aouie]/.test(prev);
+   if(has('\u06DF'))continue;
+   if(c==='ٱ'){
+    if(!r&&out){join=true;continue}
+    if(r)continue;
+    r+=nx&&nx.c==='ل'?'a':(u[2]&&u[2].m.includes('\u064F')?'u':'i');continue}
+   if(c==='ا'&&!vowel){
+    if(dagger)r+='';
+    else if(prev==='a')r+='a';else if(prev==='o')r+='o';
+    continue}
+   if((c==='ى'||c==='و')&&dagger&&!vowel&&!shadda){const l=prev==='o'?'o':'a';r+=open?l:l+l;continue}
+   if(c==='ى'&&!vowel){if(prev==='i')r+='y';else if(prev==='a'||prev==='o')r+=prev;continue}
+   if(c==='ي'&&!vowel&&!shadda&&!dagger&&prev==='i'){r+='y';continue}
+   if(c==='و'&&!vowel&&!shadda&&!dagger&&prev==='u'){r+='u';continue}
+   if(c==='ل'&&!vowel&&!sukun&&!shadda&&nx&&nx.m.includes('\u0651'))continue;
+   let k=CONS[c];if(k===undefined)continue;
+   if((c==='أ'||c==='إ'||c==='ء'||c==='آ')&&!r&&!shadda)k='';
+   if(c==='ة'&&last)k='h';
+   if(shadda&&!(!r&&!out))k+=k;
+   r+=k;
+   const heavy=HEAVY.includes(c);
+   const allah=c==='ل'&&shadda&&fatha&&nx&&nx.c==='ه'&&u[i-1]&&u[i-1].c==='ل';
+   const a=heavy?'o':'a';
+   if(c==='آ'){r+='aa';continue}
+   if(allah){const before=r.slice(0,-2).slice(-1)||out.slice(-1);r+=before==='i'?'aa':'oo';continue}
+   if(dagger&&c!=='ى'&&c!=='و'){r+=a+a;continue}
+   if(tf){r+=last||(end&&nx&&i===u.length-2&&/[اى]/.test(nx.c))?a+a:a+'n';if(nx&&/[اى]/.test(nx.c))i++;continue}
+   if(td||tk){if(!last)r+=td?'un':'in';continue}
+   if(!last||shadda&&c!=='ن'&&c!=='م'&&false){if(fatha)r+=a;else if(kasra)r+='i';else if(damma)r+='u'}
+   if(has('\u06E5'))r+=last?'':'u';
+   if(has('\u06E6'))r+=last?'':'y';
+  }
+  if(!r)return;
+  const cl=r.match(/^(sh|g'|[^aouie'])(?=[^aouieh]|h(?![aouie]))|^(sh|g')(?=\2)/),c1=cl&&(cl[1]||cl[2]);
+  const dbl=r.match(/^([lrm])\1/);
+  if(!out)out=r;
+  else if(join){if(!/[aouie']$/.test(out))out+='i';
+   if(/bismi$/i.test(out)&&/^ll/.test(r))out+=r;
+   else if(c1)out+=c1+' '+r.slice(c1.length);
+   else out+=' '+r}
+  else if(dbl&&/n$/.test(out))out=out.slice(0,-1)+dbl[1]+' '+r.slice(1);
+  else out+=' '+r;
+ });
+ return out?out[0].toUpperCase()+out.slice(1):'';
+}
 const API='https://api.alquran.cloud/v1';
 const NAMES="Fotiha,Baqara,Oli Imron,Niso,Moida,An'om,A'rof,Anfol,Tavba,Yunus,Hud,Yusuf,Ra'd,Ibrohim,Hijr,Nahl,Isro,Kahf,Maryam,Toha,Anbiyo,Haj,Mu'minun,Nur,Furqon,Shuaro,Naml,Qasas,Ankabut,Rum,Luqmon,Sajda,Ahzob,Saba,Fotir,Yosin,Soffot,Sod,Zumar,G'ofir,Fussilat,Sho'ro,Zuxruf,Duxon,Josiya,Ahqof,Muhammad,Fath,Hujurot,Qof,Zoriyot,Tur,Najm,Qamar,Rahmon,Voqea,Hadid,Mujodala,Hashr,Mumtahana,Saff,Jumua,Munofiqun,Tag'obun,Taloq,Tahrim,Mulk,Qalam,Haqqa,Maorij,Nuh,Jin,Muzzammil,Muddassir,Qiyomat,Inson,Mursalot,Naba,Nozi'ot,Abasa,Takvir,Infitor,Mutoffifun,Inshiqoq,Buruj,Toriq,A'lo,G'oshiya,Fajr,Balad,Shams,Layl,Zuho,Sharh,Tiyn,Alaq,Qadr,Bayyina,Zalzala,Odiyot,Qori'a,Takosur,Asr,Humaza,Fil,Quraysh,Mo'un,Kavsar,Kofirun,Nasr,Masad,Ixlos,Falaq,Nos".split(',');
 const COUNTS=[7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
@@ -115,12 +178,12 @@ function list(){head('✦ Tilovat',false);const last=load('last',null),h=new Dat
  $('#q').oninput=e=>draw(e.target.value);draw('');daily()}
 
 async function open(s,a){stop();cur=s;const t=++token;head(`${s}. ${NAMES[s-1]}`,true);$('#view').innerHTML=msg('Yuklanmoqda…');scrollTo(0,0);
- try{const d=await get(`/surah/${s}/editions/quran-uthmani,${ED[S.lang]},en.transliteration,ar.alafasy`);if(t!==token)return;data=d;render();
+ try{const d=await get(`/surah/${s}/editions/quran-uthmani,${ED[S.lang]}`);if(t!==token)return;data=d;render();
   if(a>1)$('#a'+a)?.scrollIntoView();save('last',{s,a});if(!seen.includes(s)){seen.push(s);save('seen',seen)}}catch{if(t===token)$('#view').innerHTML=msg(fail)+`<button class="row" data-open="${s}:${a}">Qayta urinish</button>`}}
 
-function render(){const [ar,tr,lt]=data;
- $('#view').innerHTML=`<button class="row" data-play="1"><span class="num">▶</span><b>Surani tinglash</b></button>`+ar.ayahs.map((x,i)=>{const n=i+1,m=marks.includes(cur+':'+n);
- return `<article class="ayah" id="a${n}" data-n="${n}"><div class="ar" lang="ar">${esc(x.text)}</div>${S.lat?`<div class="lat">${esc(lt.ayahs[i].text)}</div>`:''}<div class="tr">${esc(show(tr.ayahs[i].text))}</div>
+function render(){const [ar,tr]=data;
+ $('#view').innerHTML=`<button class="row" data-play="1"><span class="num">▶</span><span class="grow"><b>Surani tinglash</b><small>Qori: Yasir ad-Dosariy</small></span></button>`+ar.ayahs.map((x,i)=>{const n=i+1,m=marks.includes(cur+':'+n);
+ return `<article class="ayah" id="a${n}" data-n="${n}"><div class="ar" lang="ar">${esc(x.text)}</div>${S.lat?`<div class="lat">${esc(uzTr(x.text))}</div>`:''}<div class="tr">${esc(show(tr.ayahs[i].text))}</div>
  <div class="acts"><span>${cur}:${n}</span><button data-play="${n}" aria-label="Tinglash">▶</button><button data-mark="${n}" class="${m?'on':''}" aria-label="Xatcho'p">🔖</button><button data-copy="${n}">Nusxa</button><button data-share="${n}">Ulashish</button></div></article>`}).join('')+
  `<div style="display:flex;gap:8px">${cur>1?`<button class="row" data-open="${cur-1}:1">← ${NAMES[cur-2]}</button>`:''}${cur<114?`<button class="row" data-open="${cur+1}:1">${NAMES[cur]} →</button>`:''}</div>`;
  watch()}
@@ -130,7 +193,7 @@ let obs;function watch(){obs?.disconnect();obs=new IntersectionObserver(es=>es.f
 
 /* audio */
 const au=new Audio();
-function play(n){if(!data)return;playing=n;au.src=data[3].ayahs[n-1].audio;au.play().catch(()=>{});$('#player').hidden=false;$('#pp').textContent='⏸';
+function play(n){if(!data)return;playing=n;au.src=`https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${String(cur).padStart(3,'0')}${String(n).padStart(3,'0')}.mp3`;au.play().catch(()=>{});$('#player').hidden=false;$('#pp').textContent='⏸';
  document.querySelectorAll('.ayah').forEach(e=>e.classList.toggle('play',+e.dataset.n===n));$('#a'+n)?.scrollIntoView({behavior:'smooth',block:'center'});rain()}
 function stop(){au.pause();playing=null;$('#player').hidden=true;document.querySelectorAll('.ayah.play').forEach(e=>e.classList.remove('play'));rain()}
 au.onended=()=>data&&playing<data[0].ayahs.length?play(playing+1):stop();
