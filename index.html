@@ -182,7 +182,7 @@ async function open(s,a){stop();cur=s;const t=++token;head(`${s}. ${NAMES[s-1]}`
   if(a>1)$('#a'+a)?.scrollIntoView();save('last',{s,a});if(!seen.includes(s)){seen.push(s);save('seen',seen)}}catch{if(t===token)$('#view').innerHTML=msg(fail)+`<button class="row" data-open="${s}:${a}">Qayta urinish</button>`}}
 
 function render(){const [ar,tr]=data;
- $('#view').innerHTML=`<button class="row" data-play="1"><span class="num">▶</span><span class="grow"><b>Surani tinglash</b><small>Qori: Yasir ad-Dosariy</small></span></button>`+ar.ayahs.map((x,i)=>{const n=i+1,m=marks.includes(cur+':'+n);
+ $('#view').innerHTML=`<button class="row" data-play="${FULL[cur]?'full':1}"><span class="num">▶</span><span class="grow"><b>Surani tinglash</b><small>Qori: Yasir ad-Dosariy</small></span></button>`+ar.ayahs.map((x,i)=>{const n=i+1,m=marks.includes(cur+':'+n);
  return `<article class="ayah" id="a${n}" data-n="${n}"><div class="ar" lang="ar">${esc(x.text)}</div>${S.lat?`<div class="lat">${esc(uzTr(x.text))}</div>`:''}<div class="tr">${esc(show(tr.ayahs[i].text))}</div>
  <div class="acts"><span>${cur}:${n}</span><button data-play="${n}" aria-label="Tinglash">▶</button><button data-mark="${n}" class="${m?'on':''}" aria-label="Xatcho'p">🔖</button><button data-copy="${n}">Nusxa</button><button data-share="${n}">Ulashish</button></div></article>`}).join('')+
  `<div style="display:flex;gap:8px">${cur>1?`<button class="row" data-open="${cur-1}:1">← ${NAMES[cur-2]}</button>`:''}${cur<114?`<button class="row" data-open="${cur+1}:1">${NAMES[cur]} →</button>`:''}</div>`;
@@ -193,10 +193,11 @@ let obs;function watch(){obs?.disconnect();obs=new IntersectionObserver(es=>es.f
 
 /* audio */
 const au=new Audio();
-function play(n){if(!data)return;playing=n;au.src=`https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${String(cur).padStart(3,'0')}${String(n).padStart(3,'0')}.mp3`;au.play().catch(()=>{});$('#player').hidden=false;$('#pp').textContent='⏸';
+const FULL={23:'al-muminun.mp3'}; /* to'liq sura audiolari */
+function play(n){if(!data)return;playing=n;au.src=n==='full'?FULL[cur]:`https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${String(cur).padStart(3,'0')}${String(n).padStart(3,'0')}.mp3`;au.play().catch(()=>{});$('#player').hidden=false;$('#pp').textContent='⏸';
  document.querySelectorAll('.ayah').forEach(e=>e.classList.toggle('play',+e.dataset.n===n));$('#a'+n)?.scrollIntoView({behavior:'smooth',block:'center'});rain()}
 function stop(){au.pause();playing=null;$('#player').hidden=true;document.querySelectorAll('.ayah.play').forEach(e=>e.classList.remove('play'));rain()}
-au.onended=()=>data&&playing<data[0].ayahs.length?play(playing+1):stop();
+au.onended=()=>data&&playing!=='full'&&playing<data[0].ayahs.length?play(playing+1):stop();
 au.onpause=au.onplay=()=>{$('#pp').textContent=au.paused?'▶':'⏸';rain()};
 $('#pp').onclick=()=>au.paused?au.play():au.pause();
 $('#prev').onclick=()=>playing>1&&play(playing-1);
@@ -224,7 +225,7 @@ const textOf=n=>`${data[0].ayahs[n-1].text}\n\n${show(data[1].ayahs[n-1].text)}\
 const copy=async(b,t)=>{try{await navigator.clipboard.writeText(t);b.textContent='✓'}catch{prompt('Nusxa oling:',t)}};
 $('#view').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.open){const[s,a]=d.open.split(':').map(Number);document.querySelectorAll('[data-t]').forEach(x=>x.classList.remove('on'));open(s,a)}
- else if(d.play)play(+d.play);
+ else if(d.play)play(d.play==='full'?'full':+d.play);
  else if(d.mark){const k=cur+':'+d.mark;marks=marks.includes(k)?marks.filter(x=>x!==k):[...marks,k];save('marks',marks);b.classList.toggle('on')}
  else if(d.copy)copy(b,textOf(+d.copy));
  else if(d.share){const t=textOf(+d.share);navigator.share?navigator.share({text:t}).catch(()=>{}):copy(b,t)}};
