@@ -178,36 +178,41 @@ function list(){head('✦ Tilovat',false);const last=load('last',null),h=new Dat
   .map(([x,i])=>`<button class="row" data-open="${i}:1"><span class="num">${i}</span><span class="grow"><b>${x}</b><small>${COUNTS[i-1]} oyat</small></span><span class="ar">${ARN[i-1]}</span></button>`).join('')||msg('Topilmadi')};
  $('#q').oninput=e=>draw(e.target.value);draw('');daily()}
 
+/* Basmala: 0-oyat (Fotihada u 1-oyat, Tavbada yo'q) */
+const BAS='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ',BAS_TR={'uz-l':"Mehribon va rahmli Alloh nomi bilan.",'uz-c':'Меҳрибон ва раҳмли Аллоҳ номи билан.',ru:'Во имя Аллаха, Милостивого, Милосердного!',en:'In the name of Allah, the Entirely Merciful, the Especially Merciful.'};
+const hasZero=()=>cur!==1&&cur!==9;
+function cutBas(x){const w=x.replace(/\uFEFF/g,'').trim().split(/\s+/);return w.length>4&&/^ب.*س.*م/.test(w[0])&&/^ٱلل/.test(w[1])?w.slice(4).join(' '):x}
+const zero=()=>`<article class="ayah" id="a0" data-n="0"><div class="ar" lang="ar">${BAS}</div>${S.lat?`<div class="lat">${uzTr(BAS)}</div>`:''}<div class="tr">${BAS_TR[S.lang]}</div><div class="acts"><span>${cur}:0</span><button data-play="0" aria-label="Tinglash">▶</button></div></article>`;
 async function open(s,a){stop();cur=s;const t=++token;head(`${s}. ${NAMES[s-1]}`,true);$('#view').innerHTML=msg('Yuklanmoqda…');scrollTo(0,0);
- try{const d=await get(`/surah/${s}/editions/quran-uthmani,${ED[S.lang]}`);if(t!==token)return;data=d;render();
+ try{const d=await get(`/surah/${s}/editions/quran-uthmani,${ED[S.lang]}`);if(t!==token)return;if(s!==1&&s!==9)d[0].ayahs[0].text=cutBas(d[0].ayahs[0].text);data=d;render();
   if(a>1)$('#a'+a)?.scrollIntoView();save('last',{s,a});if(!seen.includes(s)){seen.push(s);save('seen',seen)}}catch{if(t===token)$('#view').innerHTML=msg(fail)+`<button class="row" data-open="${s}:${a}">Qayta urinish</button>`}}
 
 function render(){const [ar,tr]=data;
- $('#view').innerHTML=`<button class="row" data-play="${FULL[cur]?'full':1}"><span class="num">▶</span><span class="grow"><b>Surani tinglash</b><small>Qori: Yasir ad-Dosariy</small></span></button>`+ar.ayahs.map((x,i)=>{const n=i+1,m=marks.includes(cur+':'+n);
+ $('#view').innerHTML=`<button class="row" data-play="${FULL[cur]?'full':hasZero()?0:1}"><span class="num">▶</span><span class="grow"><b>Surani tinglash</b><small>Qori: Yasir ad-Dosariy</small></span></button>`+(hasZero()?zero():'')+ar.ayahs.map((x,i)=>{const n=i+1,m=marks.includes(cur+':'+n);
  return `<article class="ayah" id="a${n}" data-n="${n}"><div class="ar" lang="ar">${esc(x.text)}</div>${S.lat?`<div class="lat">${esc(uzTr(x.text))}</div>`:''}<div class="tr">${esc(show(tr.ayahs[i].text))}</div>
  <button class="mem ${mem.includes(cur+':'+n)?'on':''}" data-mem="${n}">${mem.includes(cur+':'+n)?'✓ Yodlangan':'Yodladim'}</button><div class="acts"><span>${cur}:${n}</span><button data-play="${n}" aria-label="Tinglash">▶</button><button data-mark="${n}" class="${m?'on':''}" aria-label="Xatcho'p">🔖</button><button data-copy="${n}">Nusxa</button><button data-share="${n}">Ulashish</button></div></article>`}).join('')+
  `<div style="display:flex;gap:8px">${cur>1?`<button class="row" data-open="${cur-1}:1">← ${NAMES[cur-2]}</button>`:''}${cur<114?`<button class="row" data-open="${cur+1}:1">${NAMES[cur]} →</button>`:''}</div>`;
  watch()}
 
 /* remember reading position */
-let obs;function watch(){obs?.disconnect();obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&cur)save('last',{s:cur,a:+e.target.dataset.n})}),{rootMargin:'-60px 0px -70% 0px'});document.querySelectorAll('.ayah').forEach(e=>obs.observe(e))}
+let obs;function watch(){obs?.disconnect();obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&cur)save('last',{s:cur,a:+e.target.dataset.n})}),{rootMargin:'-60px 0px -70% 0px'});document.querySelectorAll('.ayah:not(#a0)').forEach(e=>obs.observe(e))}
 
 /* audio */
 const au=new Audio();
 const FULL={23:'al-muminun.mp3'}; /* to'liq sura audiolari */
-function play(n){if(!data)return;playing=n;au.src=n==='full'?FULL[cur]:`https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${String(cur).padStart(3,'0')}${String(n).padStart(3,'0')}.mp3`;au.play().catch(()=>{});$('#player').hidden=false;$('#pp').textContent='⏸';
+function play(n){if(!data)return;playing=n;au.src=n==='full'?FULL[cur]:n===0?'https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/001001.mp3':`https://everyayah.com/data/Yasser_Ad-Dussary_128kbps/${String(cur).padStart(3,'0')}${String(n).padStart(3,'0')}.mp3`;au.play().catch(()=>{});$('#player').hidden=false;$('#pp').textContent='⏸';
  document.querySelectorAll('.ayah').forEach(e=>e.classList.toggle('play',+e.dataset.n===n));$('#a'+n)?.scrollIntoView({behavior:'smooth',block:'center'});rain()}
 function stop(){au.pause();playing=null;$('#player').hidden=true;document.querySelectorAll('.ayah.play').forEach(e=>e.classList.remove('play'));rain()}
 au.onended=()=>data&&playing!=='full'&&playing<data[0].ayahs.length?play(playing+1):stop();
 au.onpause=au.onplay=()=>{$('#pp').textContent=au.paused?'▶':'⏸';rain()};
 $('#pp').onclick=()=>au.paused?au.play():au.pause();
-$('#prev').onclick=()=>playing>1&&play(playing-1);
+$('#prev').onclick=()=>playing!=='full'&&playing>(hasZero()?0:1)&&play(playing-1);
 $('#next').onclick=()=>data&&playing<data[0].ayahs.length&&play(playing+1);
 $('#stop').onclick=stop;
-let ctx;function rain(){if(!ctx){if(!S.rain||!playing)return;ctx=new (window.AudioContext||window.webkitAudioContext)();
+let ctx;function rain(){if(!ctx){if(!S.rain||playing===null)return;ctx=new (window.AudioContext||window.webkitAudioContext)();
  const len=ctx.sampleRate*4,b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);let p=0;for(let i=0;i<len;i++){p=.85*p+.15*(Math.random()*2-1);d[i]=p}
  const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;src.loop=true;g.gain.value=.12;src.connect(g).connect(ctx.destination);src.start()}
- S.rain&&playing&&!au.paused?ctx.resume():ctx.suspend()}
+ S.rain&&playing!==null&&!au.paused?ctx.resume():ctx.suspend()}
 
 /* search */
 let all={};
