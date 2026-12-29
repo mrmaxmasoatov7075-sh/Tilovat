@@ -25,7 +25,7 @@ input[type=search]{width:100%;margin-bottom:12px;padding:13px 18px;border-radius
 .hero .bis{font-family:Amiri,serif;font-size:27px;color:#f2d48f;direction:rtl;margin-bottom:8px}
 .hero h2{margin:0;font-size:34px;line-height:1.1}.hero p{opacity:.8;margin:6px 0 16px;position:relative}
 .hero button{position:relative;background:linear-gradient(135deg,#f6dc9c,#d5a548);color:#1b2a20;border:0;font-weight:800;border-radius:30px;padding:12px 22px;box-shadow:0 8px 24px #d5a54855}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px}.stat b{font-size:24px;color:var(--gold);display:block}.stat small{color:var(--mut)}
 .bar{height:5px;border-radius:9px;background:var(--line);margin-top:6px}.bar i{display:block;height:100%;border-radius:9px;background:var(--gold)}
 .daily{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;text-align:center}
@@ -42,7 +42,7 @@ input[type=search]{width:100%;margin-bottom:12px;padding:13px 18px;border-radius
 .ayah.play{border-color:var(--gold);box-shadow:0 0 0 3px #e6c17033,0 10px 40px #e6c17030}
 .tr{font-size:calc(17px*var(--fs));margin-top:10px}
 .lat{font-size:calc(17px*var(--fs));color:var(--mut);font-style:italic;margin-top:8px}
-.acts{display:flex;gap:6px;margin-top:14px;align-items:center}.acts span{flex:1;color:var(--gold);font-size:13px;font-weight:800}
+.mem{width:100%;margin-top:14px}.acts{display:flex;gap:6px;margin-top:14px;align-items:center}.acts span{flex:1;color:var(--gold);font-size:13px;font-weight:800}
 .acts button{padding:5px 11px;font-size:14px;background:transparent}.acts button.on{background:var(--ac)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px;display:grid;gap:10px}
 .panel label{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -160,7 +160,8 @@ function go(t){tab=t;cur=null;data=null;token++;document.querySelectorAll('[data
 
 const ARN="الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس".split(',');
 const day=d=>d.toLocaleDateString('en-CA');
-let visit=load('visit',{last:'',n:0}),seen=load('seen',[]);
+let visit=load('visit',{last:'',n:0}),seen=load('seen',[]),mem=load('mem',[]);
+const memSurahs=()=>COUNTS.filter((n,i)=>mem.filter(k=>k.startsWith(i+1+':')).length===n).length;
 {const now=new Date(),y=new Date(now);y.setDate(y.getDate()-1);if(visit.last!==day(now)){visit={last:day(now),n:visit.last===day(y)?visit.n+1:1};save('visit',visit)}}
 const DAILY=['2:152','2:186','2:286','3:139','13:28','14:7','39:53','40:60','65:3','94:5','94:6','93:5','2:153','50:16','29:69'];
 async function daily(){const ref=DAILY[Math.floor((Date.now()+18e6)/864e5)%DAILY.length],t=token;
@@ -169,7 +170,7 @@ async function daily(){const ref=DAILY[Math.floor((Date.now()+18e6)/864e5)%DAILY
 const STAR='<svg viewBox="-100 -100 200 200" fill="none" stroke="#f2d48f" stroke-width="1.2" aria-hidden="true">'+[0,15,30,45,60,75].map(r=>`<rect x="-62" y="-62" width="124" height="124" transform="rotate(${r})"/>`).join('')+'<circle r="88"/><circle r="40"/></svg>';
 function list(){head('✦ Tilovat',false);const last=load('last',null),h=new Date().getHours();
  $('#view').innerHTML=`<section class="hero">${STAR}<div class="bis">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div><h2>${h<11?'Xayrli tong':h<18?'Xayrli kun':'Xayrli oqshom'}</h2><p>${last?`${NAMES[last.s-1]} surasi, ${last.a}-oyatda to'xtagansiz`:"Qalbingizga bir oz sokinlik ulashing"}</p><button data-open="${last?last.s+':'+last.a:'1:1'}">${last?'Davom etish':"O'qishni boshlash"} →</button></section>
- <div class="stats"><div class="stat"><b>🔥 ${visit.n}</b><small>kun ketma-ket</small></div><div class="stat"><b>${seen.length}/114</b><small>ochilgan sura</small><div class="bar"><i style="width:${seen.length/1.14}%"></i></div></div></div>
+ <div class="stats"><div class="stat"><b>🔥 ${visit.n}</b><small>kun ketma-ket</small></div><div class="stat"><b>${mem.length}</b><small>yodlangan oyat</small><div class="bar"><i style="width:${mem.length/62.36}%"></i></div></div><div class="stat"><b>${memSurahs()}/114</b><small>yodlangan sura</small><div class="bar"><i style="width:${memSurahs()/1.14}%"></i></div></div></div>
  <div class="daily" id="daily"><small>✦ Kun oyati yuklanmoqda…</small></div>
  <h2>Ko'p o'qiladigan</h2><div class="chips">${[36,67,55,56,18,112].map(i=>`<button data-open="${i}:1">${NAMES[i-1]}</button>`).join('')}</div>
  <h2>Barcha suralar</h2><input type="search" id="q" placeholder="🔎 Sura nomi yoki raqami"><div id="rows" class="grid"></div>`;
@@ -184,7 +185,7 @@ async function open(s,a){stop();cur=s;const t=++token;head(`${s}. ${NAMES[s-1]}`
 function render(){const [ar,tr]=data;
  $('#view').innerHTML=`<button class="row" data-play="${FULL[cur]?'full':1}"><span class="num">▶</span><span class="grow"><b>Surani tinglash</b><small>Qori: Yasir ad-Dosariy</small></span></button>`+ar.ayahs.map((x,i)=>{const n=i+1,m=marks.includes(cur+':'+n);
  return `<article class="ayah" id="a${n}" data-n="${n}"><div class="ar" lang="ar">${esc(x.text)}</div>${S.lat?`<div class="lat">${esc(uzTr(x.text))}</div>`:''}<div class="tr">${esc(show(tr.ayahs[i].text))}</div>
- <div class="acts"><span>${cur}:${n}</span><button data-play="${n}" aria-label="Tinglash">▶</button><button data-mark="${n}" class="${m?'on':''}" aria-label="Xatcho'p">🔖</button><button data-copy="${n}">Nusxa</button><button data-share="${n}">Ulashish</button></div></article>`}).join('')+
+ <button class="mem ${mem.includes(cur+':'+n)?'on':''}" data-mem="${n}">${mem.includes(cur+':'+n)?'✓ Yodlangan':'Yodladim'}</button><div class="acts"><span>${cur}:${n}</span><button data-play="${n}" aria-label="Tinglash">▶</button><button data-mark="${n}" class="${m?'on':''}" aria-label="Xatcho'p">🔖</button><button data-copy="${n}">Nusxa</button><button data-share="${n}">Ulashish</button></div></article>`}).join('')+
  `<div style="display:flex;gap:8px">${cur>1?`<button class="row" data-open="${cur-1}:1">← ${NAMES[cur-2]}</button>`:''}${cur<114?`<button class="row" data-open="${cur+1}:1">${NAMES[cur]} →</button>`:''}</div>`;
  watch()}
 
@@ -226,6 +227,7 @@ const copy=async(b,t)=>{try{await navigator.clipboard.writeText(t);b.textContent
 $('#view').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.open){const[s,a]=d.open.split(':').map(Number);document.querySelectorAll('[data-t]').forEach(x=>x.classList.remove('on'));open(s,a)}
  else if(d.play)play(d.play==='full'?'full':+d.play);
+ else if(d.mem){const k=cur+':'+d.mem,was=mem.includes(k);mem=was?mem.filter(x=>x!==k):[...mem,k];save('mem',mem);b.classList.toggle('on',!was);b.textContent=was?'Yodladim':'✓ Yodlangan'}
  else if(d.mark){const k=cur+':'+d.mark;marks=marks.includes(k)?marks.filter(x=>x!==k):[...marks,k];save('marks',marks);b.classList.toggle('on')}
  else if(d.copy)copy(b,textOf(+d.copy));
  else if(d.share){const t=textOf(+d.share);navigator.share?navigator.share({text:t}).catch(()=>{}):copy(b,t)}};
